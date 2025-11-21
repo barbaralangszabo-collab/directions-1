@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NYC Directions Game – A1 English (Map Version)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #f4f5fb;
+      --card-bg: #ffffff;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --accent-strong: #1e3a8a;
+      --text-main: #111827;
+      --text-soft: #6b7280;
+      --border-soft: #e5e7eb;
+      --danger: #b91c1c;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top, #dbeafe, #eef2ff 40%, #f9fafb);
+      color: var(--text-main);
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+
+    h1 {
+      margin: 0 0 0.2rem;
+      font-size: 1.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      padding: 0.1rem 0.6rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    .subtitle {
+      margin: 0 0 1rem;
+      color: var(--text-soft);
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2.6fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 1rem;
+      padding: 1rem;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .card-header small {
+      color: var(--text-soft);
+      font-size: 0.8rem;
+    }
+
+    /* MAP AREA */
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      margin: 0.5rem auto 0.25rem;
+      border-radius: 0.9rem;
+      overflow: hidden;
+      border: 2px solid #0f172a;
+      background: #000;
+    }
+
+    .map-wrapper img {
+      width: 100%;
+      display: block;
+    }
+
+    .pin {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.4);
+    }
+
+    .pin.start {
+      background: #22c55e;
+    }
+
+    .pin.goal {
+      background: #ef4444;
+    }
+
+    .pin-label {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      transform: translate(-50%, -120%);
+      white-space: nowrap;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.9rem;
+      margin-top: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--text-soft);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(15, 23, 42, 0.6);
+    }
+
+    .swatch-start {
+      background: #22c55e;
+    }
+
+    .swatch-goal {
+      background: #ef4444;
+    }
+
+    /* RIGHT SIDE CONTROLS */
+    .hint {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      margin-bottom: 0.6rem;
+    }
+
+    .mission-text {
+      font-size: 0.95rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 0.4rem 0.7rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #f9fafb;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      transition: background 0.15s ease;
+    }
+
+    .btn-main {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent-strong);
+    }
+
+    .btn-main:hover {
+      background: var(--accent-strong);
+    }
+
+    .btn-soft {
+      background: #f3f4f6;
+    }
+
+    .btn-full {
+      width: 100%;
+      justify-content: center;
+      margin-top: 0.35rem;
+    }
+
+    .directions-box {
+      margin-top: 0.7rem;
+      border-radius: 0.9rem;
+      border: 1px dashed #d1d5db;
+      background: #f9fafb;
+      padding: 0.6rem;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .directions-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.35rem;
+      margin-top: 0.35rem;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 0.3rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+    }
+
+    .phrases-list {
+      font-size: 0.85rem;
+      margin-top: 0.4rem;
+      padding-left: 1.1rem;
+    }
+
+    .mini-note {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>
+        New York Directions Game
+        <span class="badge">A1 Level</span>
+      </h1>
+      <p class="subtitle">
+        A simple game to practise English directions using a real NYC map.
+      </p>
+    </header>
+
+    <main class="layout">
+      <!-- MAP SIDE -->
+      <section class="card">
+        <div class="card-header">
+          <h2>NYC Map</h2>
+          <small>Tourist landmarks</small>
+        </div>
+
+        <div class="map-wrapper" id="map">
+          <img
+            src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Map_of_Manhattan.png"
+            alt="Map of Manhattan"
+          />
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-item">
+            <span class="legend-swatch swatch-start"></span> Start
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch swatch-goal"></span> Destination
+          </span>
+        </div>
+      </section>
+
+      <!-- CONTROLS SIDE -->
+      <section class="card">
+        <div class="card-header">
+          <h2>Give Directions</h2>
+          <small>Work in pairs</small>
+        </div>
+
+        <p class="mission-text" id="mission-text">
+          Click <strong>New mission</strong> to begin.
+        </p>
+
+        <button class="btn btn-main btn-full" id="new-mission-btn">
+          🎯 New mission
+        </button>
+
+        <div class="directions-box">
+          <div class="directions-header">
+            <strong>Your directions</strong>
+            <button class="btn btn-soft btn-small" id="clear-directions-btn">
+              Clear
+            </button>
+          </div>
+
+          <ol id="directions-list"></ol>
+
+          <div class="input-row">
+            <input id="direction-input" placeholder="e.g. Go straight on 5th Ave" />
+            <button class="btn btn-soft" id="add-direction-btn">Add</button>
+          </div>
+
+          <button class="btn btn-soft btn-small btn-full" id="sample-btn">
+            Show sample
+          </button>
+        </div>
+
+        <ul class="phrases-list">
+          <li>Go straight</li>
+          <li>Turn left / Turn right</li>
+          <li>Go past the museum</li>
+          <li>It’s on your left / on your right</li>
+        </ul>
+
+        <p class="mini-note">
+          Student A gives directions. Student B follows on the map.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const mapEl = document.getElementById("map");
+
+    const landmarks = {
+      "times-square": { name: "Times Square", top: 46, left: 53 },
+      "central-park": { name: "Central Park", top: 20, left: 60 },
+      "empire-state": { name: "Empire State Building", top: 57, left: 58 },
+      "statue-liberty": { name: "Statue of Liberty", top: 88, left: 30 },
+    };
+
+    const routes = [
+      ["times-square", "central-park"],
+      ["central-park", "times-square"],
+      ["times-square", "empire-state"],
+      ["empire-state", "times-square"],
+      ["times-square", "statue-liberty"],
+    ];
+
+    function clearPins() {
+      mapEl.querySelectorAll(".pin, .pin-label").forEach((el) => el.remove());
+    }
+
+    function addPin(key, type) {
+      const data = landmarks[key];
+
+      const pin = document.createElement("div");
+      pin.className = `pin ${type}`;
+      pin.style.top = data.top + "%";
+      pin.style.left = data.left + "%";
+
+      const label = document.createElement("div");
+      label.className = "pin-label";
+      label.style.top = data.top + "%";
+      label.style.left = data.left + "%";
+      label.textContent =
+        (type === "start" ? "Start: " : "Goal: ") + data.name;
+
+      mapEl.appendChild(pin);
+      mapEl.appendChild(label);
+    }
+
+    function newMission() {
+      clearPins();
+
+      const route = routes[Math.floor(Math.random() * routes.length)];
+      const [from, to] = route;
+
+      addPin(from, "start");
+      addPin(to, "goal");
+
+      document.getElementById(
+        "mission-text"
+      ).innerHTML = `You are at <strong>${landmarks[from].name}</strong>.<br>Go to <strong>${landmarks[to].name}</strong>.`;
+
+      clearDirections();
+    }
+
+    function addDirection(text) {
+      if (!text.trim()) return;
+      const li = document.createElement("li");
+      li.textContent = text;
+      document.getElementById("directions-list").appendChild(li);
+    }
+
+    function clearDirections() {
+      document.getElementById("directions-list").innerHTML = "";
+      document.getElementById("direction-input").value = "";
+    }
+
+    function showSample() {
+      clearDirections();
+      addDirection("Go straight.");
+      addDirection("Turn left.");
+      addDirection("Go past the next street.");
+      addDirection("The place is on your right.");
+    }
+
+    document
+      .getElementById("new-mission-btn")
+      .addEventListener("click", newMission);
+    document
+      .getElementById("add-direction-btn")
+      .addEventListener("click", () =>
+        addDirection(document.getElementById("direction-input").value)
+      );
+    document
+      .getElementById("clear-directions-btn")
+      .addEventListener("click", clearDirections);
+    document
+      .getElementById("sample-btn")
+      .addEventListener("click", showSample);
+  </script>
+</body>
+</html>
